@@ -51,7 +51,7 @@ public class CourrierService {
         try{
             if(fichiers!=null)for(MultipartFile f:fichiers){if(f==null||f.isEmpty())continue;var doc=storage.store(f);stored.add(doc.storedName());courrier.ajouterPieceJointe(new PieceJointe(doc.originalName(),doc.storedName(),doc.path(),doc.mimeType(),doc.size()));}
             Courrier saved=courriers.save(courrier);return mapper.toDto(saved);
-        }catch(Exception ex){stored.forEach(storage::delete);throw ex;}
+        }catch(IOException | RuntimeException ex){stored.forEach(storage::delete);throw ex;}
     }
     @Transactional public CourrierDto imputer(Long id,ImputationRequest req){
         Agent auteur=current.get();if(!current.isDirection(auteur))throw new SecurityException("Seul un directeur peut imputer un courrier");
