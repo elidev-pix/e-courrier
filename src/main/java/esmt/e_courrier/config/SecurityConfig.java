@@ -36,7 +36,7 @@ public class SecurityConfig {
             .csrf(csrf->csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
             .securityContext(context->context.securityContextRepository(contextRepository))
             .authorizeHttpRequests(auth->auth
-                .requestMatchers("/api/health","/api/auth/login","/api/suivi/**","/error").permitAll()
+                .requestMatchers("/api/health","/api/auth/login","/api/auth/csrf","/api/suivi/**","/error").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS,"/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form->form.disable()).httpBasic(basic->basic.disable());
