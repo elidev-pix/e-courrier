@@ -20,11 +20,11 @@ public class CourrierService {
     }
     @Transactional(readOnly=true) public List<CourrierDto> lister(){
         Agent user=current.get();
-        return courriers.findAllByOrderByDateEnregistrementDesc().stream().filter(c->autorise(c,user)).map(mapper::toDto).toList();
+        return courriers.findAllByOrderByDateEnregistrementDesc().stream().filter(c->peutConsulter(c,user)).map(mapper::toDto).toList();
     }
     @Transactional(readOnly=true) public CourrierDto detail(Long id){
         Courrier c=courriers.findById(id).orElseThrow(()->new NoSuchElementException("Courrier introuvable"));
-        if(!autorise(c,current.get()))throw new SecurityException("Accès interdit à ce courrier confidentiel");
+        if(!peutConsulter(c,current.get()))throw new SecurityException("Accès interdit à ce courrier");
         return mapper.toDto(c);
     }
     @Transactional public CourrierDto creer(CourrierCreateRequest req,List<MultipartFile> fichiers) throws IOException {
@@ -69,7 +69,8 @@ public class CourrierService {
     @Transactional public CourrierDto changerEtat(Long id,EtatRequest req){
         Courrier courrier=courriers.findById(id).orElseThrow(()->new NoSuchElementException("Courrier introuvable"));
         Agent user=current.get();
-        if(!autorise(courrier,user))throw new SecurityException("Accès interdit");
+        if(!peutConsulter(courrier,user))throw new SecurityException("Accès interdit");
+        if(user.getProfil()==ProfilAgent.AGENT_TRAITANT && req.etat()!=EtatCourrier.EN_TRAITEMENT && req.etat()!=EtatCourrier.TRAITE)throw new SecurityException("Action non autorisée pour ce rôle");
         if(req.etat()==EtatCourrier.ARCHIVE && user.getProfil()!=ProfilAgent.ARCHIVISTE && !current.isDirection(user))throw new SecurityException("Seul l’archiviste peut archiver un courrier");
         courrier.changerEtat(req.etat());return mapper.toDto(courriers.save(courrier));
     }
@@ -87,8 +88,11 @@ public class CourrierService {
         c.setEmail(req.expediteurEmail());return correspondants.save(c);
     }
     private String genererNumero(String type){return (type.equals("DEPART")?"CD":"CA")+"-"+LocalDate.now().getYear()+"-"+String.format("%06d",courriers.count()+1);}
-    private boolean autorise(Courrier c,Agent user){
-        if(!c.isConfidentiel()||current.isDirection(user)||user.getProfil()==ProfilAgent.ARCHIVISTE)return true;
-        return c.getImputations().stream().anyMatch(i->Objects.equals(i.getAgentTraitant().getId(),user.getId())&&i.isAccesRestreint());
+    private boolean peutConsulter(Courrier c,Agent user){
+        if(current.isDirection(user)||user.getProfil()==ProfilAgent.BUREAU_ORDRE)return true;
+        if(user.getProfil()==ProfilAgent.ARCHIVISTE)return c.getEtat()==EtatCourrier.ARCHIVE;
+        boolean affecte=c.getImputations().stream().anyMatch(i->Objects.equals(i.getAgentTraitant().getId(),user.getId()));
+        if(!affecte)return false;
+        return !c.isConfidentiel()||c.getImputations().stream().anyMatch(i->Objects.equals(i.getAgentTraitant().getId(),user.getId())&&i.isAccesRestreint());
     }
 }
