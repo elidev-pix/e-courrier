@@ -20,7 +20,7 @@ public class CourrierService {
     }
     @Transactional(readOnly=true) public List<CourrierDto> lister(){
         Agent user=current.get();
-        return courriers.findAllByOrderByDateEnregistrementDesc().stream().filter(c->peutConsulter(c,user)).map(mapper::toDto).toList();
+        return courriers.findAllByOrderByDateEnregistrementDescIdDesc().stream().filter(c->peutConsulter(c,user)).map(mapper::toDto).toList();
     }
     @Transactional(readOnly=true) public CourrierDto detail(Long id){
         Courrier c=courriers.findById(id).orElseThrow(()->new NoSuchElementException("Courrier introuvable"));
