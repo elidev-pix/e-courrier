@@ -17,7 +17,7 @@ public class DemoDataConfig {
         return args->{
             if(!enabled||agents.count()>0)return;
             Direction direction=directions.save(new Direction("DG","Direction générale"));
-            esmt.e_courrier.entity.Service rh=services.save(new esmt.e_courrier.entity.Service("RH","Ressources humaines"));
+            esmt.e_courrier.entity.Service rh=new esmt.e_courrier.entity.Service("RH","Ressources humaines");
             rh.setDirection(direction);services.save(rh);
             String hash=encoder.encode(password);
             agents.save(new Agent("BO-001","KABORÉ","Mariam","bureau@ecourrier.local",hash,ProfilAgent.BUREAU_ORDRE));
