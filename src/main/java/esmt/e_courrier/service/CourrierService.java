@@ -90,7 +90,7 @@ public class CourrierService {
     private String genererNumero(String type){return (type.equals("DEPART")?"CD":"CA")+"-"+LocalDate.now().getYear()+"-"+String.format("%06d",courriers.count()+1);}
     private boolean peutConsulter(Courrier c,Agent user){
         if(current.isDirection(user)||user.getProfil()==ProfilAgent.BUREAU_ORDRE)return true;
-        if(user.getProfil()==ProfilAgent.ARCHIVISTE)return c.getEtat()==EtatCourrier.ARCHIVE;
+        if(user.getProfil()==ProfilAgent.ARCHIVISTE)return c.getEtat()==EtatCourrier.TRAITE||c.getEtat()==EtatCourrier.ARCHIVE;
         boolean affecte=c.getImputations().stream().anyMatch(i->Objects.equals(i.getAgentTraitant().getId(),user.getId()));
         if(!affecte)return false;
         return !c.isConfidentiel()||c.getImputations().stream().anyMatch(i->Objects.equals(i.getAgentTraitant().getId(),user.getId())&&i.isAccesRestreint());
