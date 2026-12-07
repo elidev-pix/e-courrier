@@ -6,5 +6,5 @@ import java.util.Optional;
 public interface CourrierRepository extends JpaRepository<Courrier,Long>{
  Optional<Courrier> findByNumeroRecepisse(String numeroRecepisse);
  Optional<Courrier> findByNumeroOrdre(String numeroOrdre);
- List<Courrier> findAllByOrderByDateEnregistrementDesc();
+ List<Courrier> findAllByOrderByDateEnregistrementDescIdDesc();
 }
