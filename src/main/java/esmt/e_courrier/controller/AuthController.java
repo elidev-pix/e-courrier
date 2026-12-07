@@ -24,6 +24,7 @@ public class AuthController {
     public AuthController(AuthenticationManager a,SecurityContextRepository c,CourrierMapper m){authenticationManager=a;contextRepository=c;mapper=m;}
     @PostMapping("/login") public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest req,HttpServletRequest request,HttpServletResponse response){
         Authentication authentication=authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(req.email(),req.password()));
+        request.getSession(true);request.changeSessionId();
         SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(authentication);SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context,request,response);
         return ResponseEntity.ok(new LoginResponse(mapper.toDto((Agent)authentication.getPrincipal()),"Connexion réussie"));
