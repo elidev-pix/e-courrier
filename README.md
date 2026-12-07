@@ -59,4 +59,6 @@ Le stockage documentaire est local et configurable. Sur Render, le disque local 
 
 ## Tests
 
+Validation continue via GitHub Actions sur les commits et les pull requests.
+
 `mvn test` utilise H2 via le profil `test`; la base PostgreSQL n'est pas nécessaire pour les tests de contexte.
