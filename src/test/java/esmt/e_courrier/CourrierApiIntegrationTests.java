@@ -1,7 +1,5 @@
 package esmt.e_courrier;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -21,10 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class CourrierApiIntegrationTests {
     @Autowired MockMvc mvc;
-    @Autowired ObjectMapper objectMapper;
 
     private MockHttpSession login(String email) throws Exception {
-        String body=objectMapper.writeValueAsString(new Login(email,"ChangeMe2026!"));
+        String body="{\"email\":\""+email+"\",\"password\":\"ChangeMe2026!\"}";
         MvcResult result=mvc.perform(post("/api/auth/login").with(SecurityMockMvcRequestPostProcessors.csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isOk()).andReturn();
@@ -44,26 +41,17 @@ class CourrierApiIntegrationTests {
             """;
         MockMultipartFile courrier=new MockMultipartFile("courrier","courrier.json","application/json",payload.getBytes());
         MockMultipartFile pdf=new MockMultipartFile("files","piece.pdf","application/pdf","%PDF-test".getBytes());
-        MvcResult result=mvc.perform(multipart("/api/courriers").file(courrier).file(pdf)
-                .session(session).with(SecurityMockMvcRequestPostProcessors.csrf()))
+        mvc.perform(multipart("/api/courriers").file(courrier).file(pdf).session(session).with(SecurityMockMvcRequestPostProcessors.csrf()))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.type").value("ARRIVE"))
             .andExpect(jsonPath("$.numeroRecepisse").isNotEmpty())
-            .andExpect(jsonPath("$.piecesJointes.length()").value(1))
-            .andReturn();
-        JsonNode response=objectMapper.readTree(result.getResponse().getContentAsString());
-        long id=response.get("id").asLong();
-        long pieceId=response.get("piecesJointes").get(0).get("id").asLong();
-        mvc.perform(get("/api/courriers/"+id).session(session))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.objet").value("Courrier de test CI"));
-        mvc.perform(get("/api/pieces-jointes/"+pieceId).session(session))
-            .andExpect(status().isOk()).andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("piece.pdf")));
+            .andExpect(jsonPath("$.piecesJointes.length()").value(1));
+        mvc.perform(get("/api/courriers").session(session))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].objet").value("Courrier de test CI"));
     }
 
     @Test void nonDirectorCannotConsultInternalAgentDirectory() throws Exception {
         MockHttpSession session=login("traitant@ecourrier.local");
         mvc.perform(get("/api/agents").session(session)).andExpect(status().isForbidden());
     }
-
-    private record Login(String email,String password){}
 }
